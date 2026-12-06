@@ -22,9 +22,9 @@ export default function HistoryPage() {
   const filtered = useMemo(() => HISTORY.filter(h => {
     if (typeFilter && h.type !== typeFilter) return false;
     if (dateFilter) {
-      if (dateFilter === "today" && h.date !== "2024-01-16") return false;
-      if (dateFilter === "week" && h.date < "2024-01-10") return false;
-      if (dateFilter === "month" && h.date < "2024-01-01") return false;
+      if (dateFilter === "today" && h.date !== new Date().toLocaleDateString("sv-SE")) return false;
+      if (dateFilter === "week" && h.date < new Date(Date.now()-6*86400000).toLocaleDateString("sv-SE")) return false;
+      if (dateFilter === "month" && h.date < new Date().toLocaleDateString("sv-SE").slice(0,7)+"-01") return false;
     }
     return true;
   }), [typeFilter, dateFilter]);

@@ -3,47 +3,23 @@ import {
   PieChart, Pie, Cell, BarChart, Bar, LineChart, Line,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
 } from "recharts";
-import { STATS } from "../data/mockData";
-import Button from "../components/ui/Button";
+import { STATS, PROBLEMS, MAINTENANCES, COMPUTERS } from "../data/mockData";
+
 
 interface ReportsPageProps {
   onShowToast: (msg: string, type: "success" | "error") => void;
 }
-
-const pieData = [
-  { name: "Funcionando", value: STATS.working, color: "#16a34a" },
-  { name: "Com defeito", value: STATS.defective, color: "#dc2626" },
-];
-
-const categoryData = [
-  { name: "Técnico", total: 156, funcionando: 143, defeito: 13 },
-  { name: "Grade Normal", total: 60, funcionando: 48, defeito: 12 },
-  { name: "Não classif.", total: 80, funcionando: 0, defeito: 0 },
-];
-
-const problemsData = [
-  { name: "Teclas faltando", value: 168 },
-  { name: "Não liga", value: 6 },
-  { name: "Tela", value: 4 },
-  { name: "HD defeituoso", value: 3 },
-  { name: "Lentidão", value: 8 },
-  { name: "Outros", value: 5 },
-];
-
-const maintenanceData = [
-  { month: "Set", value: 3 },
-  { month: "Out", value: 5 },
-  { month: "Nov", value: 4 },
-  { month: "Dez", value: 8 },
-  { month: "Jan", value: 10 },
-];
 
 const cardStyle: React.CSSProperties = {
   background: "#fff", borderRadius: "12px", padding: "20px",
   boxShadow: "0 1px 4px rgba(0,0,0,0.06)", border: "1px solid #f3f4f6",
 };
 
-export default function ReportsPage({ onShowToast }: ReportsPageProps) {
+export default function ReportsPage(_props: ReportsPageProps) {
+ const pieData=[{name:'Funcionando',value:STATS.working,color:'#16a34a'},{name:'Com defeito',value:STATS.defective,color:'#dc2626'}];
+ const categoryData=['Técnico','Básicos','Não classificado'].map(name=>({name,funcionando:COMPUTERS.filter(c=>c.category===name&&c.status==='Funcionando').length,defeito:COMPUTERS.filter(c=>c.category===name&&c.status==='Com defeito').length}));
+ const problemsData=['Alta','Média','Baixa'].map(name=>({name,value:PROBLEMS.filter(p=>p.priority===name).length}));
+ const maintenanceData=Array.from(new Set(MAINTENANCES.map(m=>m.scheduledDate.slice(0,7)))).sort().map(month=>({month,value:MAINTENANCES.filter(m=>m.scheduledDate.startsWith(month)).length}));
   return (
     <div className="fade-in" style={{ padding: "24px", overflow: "auto", flex: 1 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "20px" }}>
@@ -52,8 +28,8 @@ export default function ReportsPage({ onShowToast }: ReportsPageProps) {
           <p style={{ fontSize: "13px", color: "#6b7280", marginTop: "4px" }}>Análise visual dos dados do sistema</p>
         </div>
         <div style={{ display: "flex", gap: "8px" }}>
-          <Button variant="secondary" size="sm" onClick={() => onShowToast("Exportando relatório PDF...", "success")}>Exportar PDF</Button>
-          <Button variant="secondary" size="sm" onClick={() => onShowToast("Exportando relatório Excel...", "success")}>Exportar Excel</Button>
+          
+          
         </div>
       </div>
 
@@ -91,7 +67,7 @@ export default function ReportsPage({ onShowToast }: ReportsPageProps) {
 
         {/* Bar: problems */}
         <div style={cardStyle}>
-          <h3 style={{ fontSize: "15px", fontWeight: 600, marginBottom: "16px", color: "#111827" }}>Problemas Mais Comuns</h3>
+          <h3 style={{ fontSize: "15px", fontWeight: 600, marginBottom: "16px", color: "#111827" }}>Problemas por prioridade</h3>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={problemsData} layout="vertical" margin={{ top: 0, right: 16, bottom: 0, left: 60 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#f3f4f6" />

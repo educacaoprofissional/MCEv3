@@ -110,8 +110,8 @@ export default function Sidebar({ currentPage, onNavigate, onLogout }: SidebarPr
             display: "flex", alignItems: "center", justifyContent: "center", color: "#fff", fontWeight: 700, fontSize: "14px", flexShrink: 0,
           }}>AE</div>
           <div>
-            <div style={{ color: "#fff", fontWeight: 600, fontSize: "13px" }}>Admin Escola</div>
-            <div style={{ color: "rgba(255,255,255,0.5)", fontSize: "11px" }}>Administrador</div>
+            <div style={{ color: "#fff", fontWeight: 600, fontSize: "13px" }}>MCE</div>
+            <div style={{ color: "rgba(255,255,255,0.5)", fontSize: "11px" }}>Conta atual</div>
           </div>
         </div>
         <button

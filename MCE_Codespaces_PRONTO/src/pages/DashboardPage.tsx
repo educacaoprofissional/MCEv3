@@ -7,10 +7,6 @@ interface DashboardPageProps {
   onNavigate: (page: string, filter?: string) => void;
 }
 
-const pieData = [
-  { name: "Funcionando", value: STATS.working, color: "#16a34a" },
-  { name: "Com defeito", value: STATS.defective, color: "#dc2626" },
-];
 
 function StatCard({ icon, label, value, color }: { icon: React.ReactNode; label: string; value: number; color: string }) {
   return (
@@ -38,8 +34,8 @@ function CategoryBar({ label, total, working, defective, missingKeys }: { label:
         <span style={{ fontSize: "13px", color: "#6b7280" }}>{total} total</span>
       </div>
       <div style={{ display: "flex", gap: "4px", height: "8px", borderRadius: "4px", overflow: "hidden", background: "#f3f4f6" }}>
-        <div style={{ width: `${(working / total) * 100}%`, background: "#16a34a" }} />
-        <div style={{ width: `${(defective / total) * 100}%`, background: "#dc2626" }} />
+        <div style={{ width: `${(working / Math.max(1,total)) * 100}%`, background: "#16a34a" }} />
+        <div style={{ width: `${(defective / Math.max(1,total)) * 100}%`, background: "#dc2626" }} />
       </div>
       <div style={{ display: "flex", gap: "16px", marginTop: "6px", fontSize: "12px", color: "#6b7280" }}>
         <span style={{ color: "#16a34a", fontWeight: 500 }}>{working} funcionando</span>
@@ -51,6 +47,11 @@ function CategoryBar({ label, total, working, defective, missingKeys }: { label:
 }
 
 export default function DashboardPage({ onNavigate }: DashboardPageProps) {
+const pieData = [
+  { name: "Funcionando", value: STATS.working, color: "#16a34a" },
+  { name: "Com defeito", value: STATS.defective, color: "#dc2626" },
+];
+
   const recent = COMPUTERS.slice(0, 5);
 
   return (
@@ -88,7 +89,7 @@ export default function DashboardPage({ onNavigate }: DashboardPageProps) {
                 </Pie>
                 <Tooltip formatter={(v) => [`${v} computadores`, ""]} />
                 {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                <Legend formatter={(v, entry: any) => `${v}: ${entry?.payload?.value ?? 0} (${Math.round(((entry?.payload?.value ?? 0) / (STATS.working + STATS.defective)) * 100)}%)`} />
+                <Legend formatter={(v, entry: any) => `${v}: ${entry?.payload?.value ?? 0} (${Math.round(((entry?.payload?.value ?? 0) / Math.max(1, STATS.working + STATS.defective)) * 100)}%)`} />
               </PieChart>
             </ResponsiveContainer>
             <div style={{

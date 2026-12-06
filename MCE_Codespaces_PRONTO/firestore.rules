@@ -1,0 +1,48 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function signed(){return request.auth != null;}
+  function verified(){return signed() && request.auth.token.email_verified == true;}
+  function role(){return get(/databases/$(database)/documents/accounts/$(request.auth.uid)).data.role;}
+  function admin(){return verified() && role() == 'Administrador';}
+  function tech(){return verified() && role() in ['Administrador','Técnico'];}
+  function active(){return verified() && role() in ['Administrador','Técnico','Professor','Gestão'];}
+  function text(v,n){return v is string && v.size() <= n;}
+  function validId(id){return request.resource.data.id == id;}
+  match /accounts/{uid} {
+   allow get: if signed() && (request.auth.uid == uid || admin());
+   allow list: if admin();
+   allow create: if signed() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['email','role']) && request.resource.data.email == request.auth.token.email && request.resource.data.role == 'Pendente';
+   allow update: if admin() && uid != request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role','deviceId']) && request.resource.data.role in ['Administrador','Técnico','Professor','Gestão','Pendente','Suspenso','Agente'] && (!('deviceId' in request.resource.data) || text(request.resource.data.deviceId,100));
+   allow delete: if false;
+  }
+  match /computers/{id} {
+   allow read: if active();
+   allow create,update: if tech() && validId(id) && request.resource.data.keys().hasOnly(['id','room','category','status','missingKeys','processor','ram','storage','os','lastCheck','observations']) && text(request.resource.data.room,150) && request.resource.data.room.size()>0 && request.resource.data.category in ['Técnico','Básicos','Não classificado'] && request.resource.data.status in ['Funcionando','Com defeito'] && request.resource.data.missingKeys is int && request.resource.data.missingKeys >= 0 && request.resource.data.missingKeys <= 200 && text(request.resource.data.processor,150) && text(request.resource.data.ram,100) && text(request.resource.data.storage,100) && text(request.resource.data.os,150) && text(request.resource.data.lastCheck,20) && text(request.resource.data.observations,4000);
+   allow delete: if false;
+  }
+  function validProblem(id){let d=request.resource.data;return validId(id) && d.keys().hasOnly(['id','computerId','room','description','priority','status','reportedBy','reportedAt','resolvedAt']) && text(d.computerId,100) && exists(/databases/$(database)/documents/computers/$(d.computerId)) && text(d.room,150) && text(d.description,4000) && d.description.size()>0 && d.priority in ['Alta','Média','Baixa'] && d.status in ['Pendente','Em andamento','Resolvido'] && text(d.reportedBy,320) && text(d.reportedAt,20) && (!('resolvedAt' in d)||text(d.resolvedAt,20));}
+  match /problems/{id} {
+   allow read: if active();
+   allow create: if active() && role() in ['Administrador','Técnico','Professor'] && validProblem(id) && request.resource.data.reportedBy == request.auth.token.email && (tech() || request.resource.data.status == 'Pendente');
+   allow update: if tech() && validProblem(id) && request.resource.data.reportedBy == resource.data.reportedBy && request.resource.data.reportedAt == resource.data.reportedAt;
+   allow delete: if false;
+  }
+  match /maintenances/{id} {
+   allow read: if active();
+   allow create,update: if tech() && validId(id) && request.resource.data.keys().hasOnly(['id','computerId','room','type','description','status','technician','scheduledDate','completedDate']) && text(request.resource.data.computerId,100) && exists(/databases/$(database)/documents/computers/$(request.resource.data.computerId)) && text(request.resource.data.room,150) && request.resource.data.type in ['Preventiva','Corretiva'] && text(request.resource.data.description,4000) && request.resource.data.description.size()>0 && request.resource.data.status in ['Pendente','Em andamento','Concluída'] && text(request.resource.data.technician,150) && text(request.resource.data.scheduledDate,20) && (!('completedDate' in request.resource.data)||text(request.resource.data.completedDate,20));
+   allow delete: if false;
+  }
+  match /history/{id} {
+   allow read: if active();
+   allow create: if active() && role() in ['Administrador','Técnico','Professor'] && validId(id) && request.resource.data.keys().hasOnly(['id','date','time','user','computerId','action','type','createdAt']) && request.resource.data.user == request.auth.token.email && request.resource.data.createdAt == request.time && text(request.resource.data.date,20) && text(request.resource.data.time,20) && text(request.resource.data.computerId,100) && text(request.resource.data.action,500) && request.resource.data.type in ['status','maintenance','problem','update'] && (tech() || request.resource.data.type == 'problem');
+   allow update,delete: if false;
+  }
+  match /telemetry/{id} {
+   allow read: if active();
+   allow create,update: if verified() && role() == 'Agente' && get(/databases/$(database)/documents/accounts/$(request.auth.uid)).data.deviceId == id && exists(/databases/$(database)/documents/computers/$(id)) && request.resource.data.keys().hasOnly(['cpu','ram','disk','receivedAt']) && request.resource.data.cpu is number && request.resource.data.cpu >= 0 && request.resource.data.cpu <= 100 && request.resource.data.ram is number && request.resource.data.ram >= 0 && request.resource.data.ram <= 100 && request.resource.data.disk is number && request.resource.data.disk >= 0 && request.resource.data.disk <= 100 && request.resource.data.receivedAt == request.time;
+   allow delete: if false;
+  }
+  match /{document=**}{allow read,write: if false;}
+ }
+}
